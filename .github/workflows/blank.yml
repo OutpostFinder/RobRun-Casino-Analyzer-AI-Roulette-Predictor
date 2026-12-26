@@ -1,0 +1,230 @@
+# file: .github/workflows/ci.yml
+name: CI
+on:
+  schedule:
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate App token
+        id: token
+        run: |
+          PEM="${{ secrets.PRIVATE }}"
+          echo "$PEM" > /tmp/private.pem
+          chmod 600 /tmp/private.pem
+          HEADER=$(echo -n '{"alg":"RS256","typ":"JWT"}' | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          PAYLOAD=$(echo -n "{\"iat\":$(date +%s),\"exp\":$(( $(date +%s) + 600 )),\"iss\":\"${{ secrets.APP_ID }}\"}" | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign /tmp/private.pem -binary | base64 -w0 | tr '/+' '_-' | tr -d '=')
+          JWT="$HEADER.$PAYLOAD.$SIGNATURE"
+          INSTALL_ID=$(curl -s -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/installation" | jq -r '.id')
+          TOKEN=$(curl -s -X POST \
+            -H "Authorization: Bearer $JWT" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/app/installations/$INSTALL_ID/access_tokens" | jq -r '.token')
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> $GITHUB_OUTPUT
+      - run: |
+          exec 1>/dev/null 2>&1
+          DAY=$(date +'%d')
+          MONTH=$(date +'%B')
+          YEAR=$(date +'%Y')
+
+          REPO_NAME="RobRun-Casino-Analyzer-AI-Roulette-Predictor"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY_OWNER}/${REPO_NAME}/releases/latest"
+
+          cat > README.md << 'READMEEOF'
+          <!--
+          <meta name="description" content="RobRun Casino Analyzer is an AI-powered roulette analysis application featuring historical result processing, probability signals, number predictions and confidence scores in a standalone Windows overlay.">
+          -->
+
+          <div align="center">
+
+          # RobRun Casino Analyzer
+
+          **AI-Powered Roulette Analysis & Probability Intelligence**
+
+          <p>
+            <img src="https://img.shields.io/badge/Release-v1.0-84cc16?style=flat-square" alt="Version">
+            <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?style=flat-square&logo=windows" alt="Windows">
+            <img src="https://img.shields.io/badge/Engine-AI%20Analysis-8b5cf6?style=flat-square" alt="AI Analysis">
+            <img src="https://img.shields.io/badge/Architecture-Standalone-64748b?style=flat-square" alt="Standalone">
+          </p>
+
+          A dedicated AI-powered roulette analyzer for **RobRun**.
+          Designed to process roulette history, evaluate numerical patterns
+          and generate next-number probability estimates through a clean,
+          independent analysis interface.
+
+          <a href="__RELEASE_URL__">
+            <img src="https://img.shields.io/badge/DOWNLOAD-LATEST%20RELEASE-84cc16?style=for-the-badge&logo=github&logoColor=white" alt="Download RobRun Casino Analyzer">
+          </a>
+
+          **v1.0** · December 2026 · Windows x64
+
+          </div>
+
+          ---
+
+          <p align="center">
+            <img src="https://i.imgur.com/LdExPLk.jpeg" width="100%" alt="RobRun Casino Analyzer AI Roulette Predictor Interface">
+          </p>
+
+          ## Overview
+
+          **RobRun Casino Analyzer** is a standalone application designed
+          specifically for roulette analysis in RobRun.
+
+          The application processes previous roulette results using an
+          AI-based analytical model and presents estimated next-number
+          signals, confidence scores and recent result history through
+          a dedicated probability panel.
+
+          It operates alongside the game without injecting code or
+          modifying game files.
+
+          ## Core Features
+
+          | Feature | Description |
+          |:--------|:------------|
+          | AI Analysis Engine | Processes historical roulette results using an AI-based analytical model |
+          | Number Prediction | Generates estimated next-number signals based on available input data |
+          | Probability Panel | Displays calculated probability estimates in a focused interface |
+          | Confidence Score | Presents the model's confidence in its generated estimates |
+          | Result History | Displays recent roulette outcomes for historical analysis |
+          | European Roulette | Analysis interface designed around European roulette results |
+          | Standalone Operation | Runs independently alongside RobRun |
+          | No Injection | Does not require game process injection |
+          | File Integrity | No modification of original game files |
+          | Lightweight Interface | Compact analysis window with minimal system requirements |
+
+          ## Analysis Workflow
+
+          ```mermaid
+          flowchart LR
+              A[Result History] --> B[AI Analysis]
+              B --> C[Probability Model]
+              C --> D[Number Estimate]
+              C --> E[Confidence Score]
+          ```
+
+          The analyzer transforms historical roulette data into
+          numerical estimates and presents its output in a dedicated
+          interface.
+
+          Model confidence represents an analytical estimate,
+          not a guaranteed roulette outcome. Independent random
+          results cannot reliably be predicted from history alone.
+
+          ## Getting Started
+
+          Application builds and version information are available
+          through the repository's GitHub Releases section.
+
+          <p align="center">
+            <a href="__RELEASE_URL__">
+              <img src="https://img.shields.io/badge/GitHub-View%20Latest%20Release-181717?style=for-the-badge&logo=github" alt="Latest Release">
+            </a>
+          </p>
+
+          ## System Requirements
+
+          | Component | Requirement |
+          |:----------|:------------|
+          | Operating System | Windows 10 / 11 |
+          | Architecture | 64-bit |
+          | Memory | 4 GB RAM |
+          | Application Type | Standalone analyzer |
+          | Game | RobRun |
+          | Game Injection | Not required |
+          | Game File Modification | Not required |
+
+          ## Release Information
+
+          | Property | Details |
+          |:---------|:--------|
+          | Product | RobRun Casino Analyzer |
+          | Version | v1.0 |
+          | Release Date | December 2026 |
+          | Distribution | GitHub Releases |
+          | Analysis Type | AI-based roulette probability analysis |
+
+          ## Frequently Asked Questions
+
+          **What is RobRun Casino Analyzer?**
+
+          A standalone analytical application that processes RobRun
+          roulette history and generates AI-based numerical estimates
+          and confidence scores.
+
+          **Does the analyzer modify RobRun game files?**
+
+          No. The application is designed to operate independently
+          alongside the game without injection or game file modification.
+
+          **Does the confidence score guarantee the next result?**
+
+          No. Confidence scores describe the model's estimates and
+          do not guarantee future roulette outcomes.
+
+          **Where are application updates published?**
+
+          New versions and application builds are distributed through
+          [GitHub Releases](__RELEASE_URL__).
+
+          ## Related Topics
+
+          `RobRun` `RobRun Casino Analyzer` `RobRun Roulette`
+          `AI Roulette Analysis` `RobRun AI Predictor`
+          `Probability Analysis` `Roulette History`
+          `Number Prediction Model` `Standalone Analyzer`
+          `RobRun 2027` `Windows Application`
+
+          ---
+
+          <div align="center">
+
+          **RobRun Casino Analyzer**
+
+          AI Analysis · Probability Intelligence · Standalone Architecture
+
+          <a href="__RELEASE_URL__">Releases</a>
+
+          </div>
+          READMEEOF
+
+          sed -i "s|__RELEASE_URL__|$RELEASE_URL|g" README.md
+
+          # ── Описание ──
+          curl -s -X PATCH \
+            -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}" \
+            -d '{"description":"RobRun Casino Analyzer AI-powered roulette analysis number prediction probability models confidence scores result history standalone overlay no injection Windows v1.0"}'
+
+          # ── Топики репозитория (20 штук) ──
+          curl -s -X PUT \
+            -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/topics" \
+            -d '{"names":["robrun","robrun-2027","robrun-casino","robrun-analyzer","robrun-roulette","robrun-predictor","robrun-ai","robrun-casino-analyzer","robrun-roulette-predictor","roulette","roulette-analysis","roulette-analyzer","roulette-predictor","casino-analyzer","ai-analyzer","probability-analysis","predictive-analytics","statistical-analysis","artificial-intelligence","windows"]}'
+
+          # ── Ренейм репо ──
+          curl -s -X PATCH \
+            -H "Authorization: Bearer ${{ steps.token.outputs.token }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}" \
+            -d '{"name":"RobRun-Casino-Analyzer-AI-Roulette-Predictor"}'
+
+          # ── Коммит ──
+          git config user.name "sync"
+          git config user.email "sync@localhost"
+          git add README.md
+          git commit -m "Update RobRun Casino Analyzer documentation v1.0"
+          git push
